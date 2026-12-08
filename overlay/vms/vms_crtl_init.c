@@ -32,6 +32,12 @@ static const struct feature features[] = {
   { "DECC$UNIX_PATH_BEFORE_LOGNAME", 1 },
   /* Allow other processes to read files grep has open.  */
   { "DECC$FILE_SHARING", 1 },
+  /* On a record file (one DCL redirection makes: PIPE bzip2 -dc x.bz2 >
+     x.txt) the C RTL wrote each fwrite() item and each unbuffered write
+     to stdout or stderr as a record of its own: --version, --help and
+     decompressed text came out one character per record.  With
+     STDIO_CTX_EOL a record ends only at a newline.  */
+  { "DECC$STDIO_CTX_EOL", 1 },
 };
 
 static void
