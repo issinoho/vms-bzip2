@@ -28,9 +28,8 @@ agree).
 
 ## Status
 
-**Released: [v1.0.8-vms1](https://github.com/issinoho/vms-bzip2/releases/tag/v1.0.8-vms1).**
-**1.0.8-vms2** (stdout redirected to a file, below) is built and tested on x86-64 and Alpha;
-IA64 (its build node unavailable) and VAX stay on vms1 for now.
+**Released: [v1.0.8-vms2](https://github.com/issinoho/vms-bzip2/releases/tag/v1.0.8-vms2)** (stdout redirected to a file, below) for x86-64 and Alpha;
+IA64 (its build node unavailable) and VAX stay on [v1.0.8-vms1](https://github.com/issinoho/vms-bzip2/releases/tag/v1.0.8-vms1) for now.
 
 | | IA64 (OpenVMS V8.4-2L3, VSI C 7.4) | x86-64 (OpenVMS E9.2-4, VSI C 7.7) | Alpha (OpenVMS V8.4-2L2, VSI C 7.4) | VAX (OpenVMS V7.3, Compaq C 6.4) |
 |---|---|---|---|---|
@@ -38,7 +37,7 @@ IA64 (its build node unavailable) and VAX stay on vms1 for now.
 | Builds | yes | yes | yes | yes (patch 0005) |
 | Smoke test: upstream's own test (sample1-3 decompress to the reference files and compress at -1, -2, -3 to the reference `.bz2` files byte for byte), a text-file round trip, `-t`, `bzip2recover`, a `/NAMES=UPPERCASE` program linking with `LIBBZ2.OLB`, error statuses; from vms2, stdout redirected to a file (`--version`, `-dc` of text, `-c` of text and of an image) | 12/12 | 16/16 | 16/16 | 12/12 (the stdout checks are not run on VAX) |
 | Kit install, smoke test on the installed kit, remove | clean | clean | clean | clean |
-| PCSI kit (`BZIP2`) | `ISSINOHO-I64VMS-BZIP2-V0100-8E1-1.PCSI` (`V1.0-8E1`) | `ISSINOHO-X86VMS-BZIP2-V0100-8E2-1.PCSI` (`V1.0-8E2`) | `ISSINOHO-AXPVMS-BZIP2-V0100-8E2-1.PCSI` (`V1.0-8E2`) | `ISSINOHO-VMS-BZIP2-V0100-8E1-1.PCSI` (`V1.0-8E1`) |
+| PCSI kit (`BZIP2`) | [v1.0.8-vms1](https://github.com/issinoho/vms-bzip2/releases/tag/v1.0.8-vms1): `ISSINOHO-I64VMS-BZIP2-V0100-8E1-1.PCSI` (`V1.0-8E1`) | [v1.0.8-vms2](https://github.com/issinoho/vms-bzip2/releases/tag/v1.0.8-vms2): `ISSINOHO-X86VMS-BZIP2-V0100-8E2-1.PCSI` (`V1.0-8E2`) | [v1.0.8-vms2](https://github.com/issinoho/vms-bzip2/releases/tag/v1.0.8-vms2): `ISSINOHO-AXPVMS-BZIP2-V0100-8E2-1.PCSI` (`V1.0-8E2`) | [v1.0.8-vms1](https://github.com/issinoho/vms-bzip2/releases/tag/v1.0.8-vms1): `ISSINOHO-VMS-BZIP2-V0100-8E1-1.PCSI` (`V1.0-8E1`) |
 
 **vms2** fixes bzip2 with stdout redirected to a file by DCL (`PIPE bzip2 ... > file`), which
 makes a VFC record file. In vms1, `bzip2 -dc` wrote text there one character per record, and a
@@ -59,7 +58,7 @@ release's `SHA256SUMS`. A kit downloaded through a non-VMS system loses its reco
 restore that first, then install it:
 
 ```
-$ SET FILE/ATTRIBUTE=(RFM:FIX,LRL:8192,MRS:8192,RAT:NONE) ISSINOHO-*-BZIP2-V0100-8E1-1.PCSI
+$ SET FILE/ATTRIBUTE=(RFM:FIX,LRL:8192,MRS:8192,RAT:NONE) ISSINOHO-*-BZIP2-V0100-8E2-1.PCSI
 $ PRODUCT INSTALL BZIP2 /PRODUCER=ISSINOHO /SOURCE=dev:[dir]
 $ @BZIP2$ROOT:[000000]BZIP2$SETUP.COM
 $ bzip2 "-k" file.txt
