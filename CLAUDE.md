@@ -39,6 +39,12 @@ covers the rules and the pitfalls.
 - **Text files:** a VMS text file (variable-length/VFC records) read in binary mode loses
   its line breaks; the program opens such files in text mode (`st_fab_rfm`), so the
   compressed data has LF lines.  Binary data (stream, fixed records) stays binary.
+- **Redirected stdout:** DCL redirection (`PIPE ... > file`) makes a VFC (print carriage
+  control) file.  `DECC$STDIO_CTX_EOL` (vms_crtl_init.c) makes records end only at newlines,
+  not at every `fwrite` item; read in binary mode a VFC file gives each record's 2-byte
+  control header with the data, so a VAR/VFC file to decompress or test is opened in text
+  mode, which returns the bytes written exactly (patch 0006).  `--version` does not exit:
+  as upstream it then compresses stdin to stdout.
 - **Library names:** compiled `/NAMES=(AS_IS,SHORTENED)`; the public headers declare the
   API under `#pragma names as_is, shortened`, so `/NAMES=UPPERCASE` programs link (the smoke
   test checks).

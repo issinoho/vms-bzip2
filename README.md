@@ -29,13 +29,21 @@ agree).
 ## Status
 
 **Released: [v1.0.8-vms1](https://github.com/issinoho/vms-bzip2/releases/tag/v1.0.8-vms1).**
+**1.0.8-vms2** (stdout redirected to a file, below) is built and tested on x86-64 and Alpha;
+IA64 (its build node unavailable) and VAX stay on vms1 for now.
 
 | | IA64 (OpenVMS V8.4-2L3, VSI C 7.4) | x86-64 (OpenVMS E9.2-4, VSI C 7.7) | Alpha (OpenVMS V8.4-2L2, VSI C 7.4) | VAX (OpenVMS V7.3, Compaq C 6.4) |
 |---|---|---|---|---|
+| Kit version | vms1 | **vms2** | **vms2** | vms1 |
 | Builds | yes | yes | yes | yes (patch 0005) |
-| Smoke test: upstream's own test (sample1-3 decompress to the reference files and compress at -1, -2, -3 to the reference `.bz2` files byte for byte), a text-file round trip, `-t`, `bzip2recover`, a `/NAMES=UPPERCASE` program linking with `LIBBZ2.OLB`, error statuses | 12/12 | 12/12 | 12/12 | 12/12 |
+| Smoke test: upstream's own test (sample1-3 decompress to the reference files and compress at -1, -2, -3 to the reference `.bz2` files byte for byte), a text-file round trip, `-t`, `bzip2recover`, a `/NAMES=UPPERCASE` program linking with `LIBBZ2.OLB`, error statuses; from vms2, stdout redirected to a file (`--version`, `-dc` of text, `-c` of text and of an image) | 12/12 | 16/16 | 16/16 | 12/12 (the stdout checks are not run on VAX) |
 | Kit install, smoke test on the installed kit, remove | clean | clean | clean | clean |
-| PCSI kit (`BZIP2`, `V1.0-8E1`) | `ISSINOHO-I64VMS-BZIP2-V0100-8E1-1.PCSI` | `ISSINOHO-X86VMS-BZIP2-V0100-8E1-1.PCSI` | `ISSINOHO-AXPVMS-BZIP2-V0100-8E1-1.PCSI` | `ISSINOHO-VMS-BZIP2-V0100-8E1-1.PCSI` |
+| PCSI kit (`BZIP2`) | `ISSINOHO-I64VMS-BZIP2-V0100-8E1-1.PCSI` (`V1.0-8E1`) | `ISSINOHO-X86VMS-BZIP2-V0100-8E2-1.PCSI` (`V1.0-8E2`) | `ISSINOHO-AXPVMS-BZIP2-V0100-8E2-1.PCSI` (`V1.0-8E2`) | `ISSINOHO-VMS-BZIP2-V0100-8E1-1.PCSI` (`V1.0-8E1`) |
+
+**vms2** fixes bzip2 with stdout redirected to a file by DCL (`PIPE bzip2 ... > file`), which
+makes a VFC record file. In vms1, `bzip2 -dc` wrote text there one character per record, and a
+file made by `bzip2 -c` was rejected by `bzip2 -d`, `-dc` and `-t` ("not a bzip2 file"). The
+four new smoke checks fail with the vms1 kit.
 
 On **VAX** (ODS-2 disks, a C library without `lstat()` or `fchmod()`), bzip2 compresses
 `file` to `file.bz2`: a name such as `file.txt.bz2` needs ODS-5, so give bzip2 files without a
@@ -70,6 +78,13 @@ It installs `bzip2` and `bzip2recover` in `[BZIP2.BIN]`, `LIBBZ2.OLB` (libbz2) i
   its records become LF-terminated lines, as on Unix, and decompressing gives a Stream_LF
   file with the same lines. Any other file (stream, fixed-length records: executables, kits)
   is compressed byte for byte.
+- **Redirected output:** DCL redirection (`PIPE bzip2 -dc x.bz2 > x.txt`) makes a VFC record
+  file; text goes there one record per line, and a `.bz2` written there
+  (`PIPE bzip2 -c x.txt > x.txt.bz2`) decompresses and tests with bzip2. Such a file holds
+  the compressed bytes in records: to copy a `.bz2` to another system, make it with `-k`.
+- **`--version`** prints its banner on stderr and then, as upstream does, compresses standard
+  input to standard output: with stdout redirected it reads SYS$INPUT, so add `< NLA0:`
+  (`PIPE bzip2 --version < NLA0: > x.bz2`) to get an empty `.bz2` stream.
 - **The library:** compile with `/INCLUDE=BZIP2$ROOT:[INCLUDE]` and link with
   `BZIP2$ROOT:[LIB]LIBBZ2.OLB/LIBRARY`. It is compiled `/NAMES=(AS_IS,SHORTENED)` and its
   headers declare the API so, so programs compiled with any `/NAMES` link with it.
@@ -89,6 +104,7 @@ It installs `bzip2` and `bzip2recover` in `[BZIP2.BIN]`, `LIBBZ2.OLB` (libbz2) i
 | 0003 | `bzip2.c`: a `BZIP2`/`BZIP` value starting with `$` is the foreign command that runs bzip2, not options (`getenv()` returns DCL symbols). |
 | 0004 | `bzip2.c`: read a text file (variable-length or VFC records) as text, so its lines survive. |
 | 0005 | `bzip2.c`: on VAX, `stat()` for `lstat()` (no symbolic links), no `fchmod()`, and `fdopen()` without `"b"` (the VAX C RTL refuses it). |
+| 0006 | `bzip2.c`: decompress and test a VAR or VFC file (a `.bz2` made by DCL redirection) in text mode; in binary mode the C RTL returns each VFC record's control bytes with the data. |
 
 ## How to build
 
