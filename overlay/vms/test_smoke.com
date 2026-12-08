@@ -216,6 +216,117 @@ $ if sev .eq. 1 .and. f$search("rec00001rec.bz2") .eqs. "" then sev = 2
 $ name = "bzip2recover writes rec00001rec.bz2"
 $ gosub check_success
 $!
+$! 13-16. stdout redirected to a file by DCL (a VFC record file): text in
+$!     whole lines (DECC$STDIO_CTX_EOL, vms_crtl_init.c), and compressed data
+$!     that bzip2 reads back (patch 0006).  Not on VAX (no vms_crtl_init).
+$ if arch .eqs. "VAX" then goto stdout_done
+$! SAMET a b: the same bytes, both files read in text mode (a VFC file gives
+$! back the bytes written to it, a Stream_LF file its own bytes).
+$ create samet.c
+#include <stdio.h>
+#include <stdlib.h>
+int main(int argc, char **argv)
+{
+    FILE *a, *b;
+    int c, d;
+    if (argc != 3) exit(44);
+    a = fopen(argv[1], "r");
+    b = fopen(argv[2], "r");
+    if (a == NULL || b == NULL) exit(44);
+    do {
+        c = getc(a);
+        d = getc(b);
+        if (c != d) exit(44);
+    } while (c != EOF);
+    return 0;
+}
+$ cc/object=samet.obj samet.c
+$ link/executable=samet.exe samet.obj
+$ samet = "$" + f$environment("DEFAULT") + "SAMET.EXE"
+$!
+$! 13. --version prints the banner on stderr and, as upstream, goes on to
+$!     compress stdin to stdout: redirected, that is an empty .bz2 stream
+$!     (14 bytes), which was written one byte per record and then rejected
+$ pipe bzip2 --version < nla0: > ver.bz2 2> ver.txt
+$ search/nooutput ver.txt "a block-sorting file compressor.  Version 1.0"
+$ sev = $severity
+$ if sev .eq. 1
+$ then
+$   define/user sys$error nla0:
+$   bzip2 "-t" ver.bz2
+$   sev = $severity
+$ endif
+$ name = "--version with stdout redirected: banner, and a valid empty .bz2"
+$ gosub check_success
+$!
+$! 14. -dc of a text file to a file gives the same records (lines)
+$ copy/nolog orig.txt dc.txt
+$ bzip2 "-k" dc.txt
+$ delete/nolog dc.txt;*
+$ pipe bzip2 -dc dc.txt.bz2 > dc.txt
+$ sev = $severity
+$ if sev .eq. 1
+$ then
+$   differences/output=nla0: dc.txt []orig.txt
+$   sev = $severity
+$ endif
+$ name = "-dc of text redirected to a file gives the lines"
+$ gosub check_success
+$!
+$! 15. -c of text to a file: -t, -dc and -d accept it and give the lines
+$ pipe bzip2 -c orig.txt > c.bz2
+$ bzip2 "-t" c.bz2
+$ sev = $severity
+$ if sev .eq. 1
+$ then
+$   pipe bzip2 -dc c.bz2 > c.txt
+$   differences/output=nla0: c.txt []orig.txt
+$   sev = $severity
+$ endif
+$ if sev .eq. 1
+$ then
+$   bzip2 "-d" c.bz2
+$   sev = $severity
+$ endif
+$ if sev .eq. 1
+$ then
+$   differences/output=nla0: c. []orig.txt
+$   sev = $severity
+$ endif
+$ name = "-c of text redirected to a file: -t, -dc, -d give the lines"
+$ gosub check_success
+$!
+$! 16. binary data (BZIP2.EXE, fixed 512-byte records) through redirected
+$!     stdout: -c gives the same compressed bytes as -k; -dc of that to a
+$!     file gives the same bytes as -d; -d gives the image (CHECKSUM)
+$ copy/nolog 'bin'BZIP2.EXE ex.exe
+$ bzip2 "-k" ex.exe
+$ pipe bzip2 -c ex.exe > exc.bz2
+$ samet exc.bz2 ex.exe.bz2
+$ sev = $status .and. 7
+$ if sev .eq. 1
+$ then
+$   pipe bzip2 -dc exc.bz2 > exd.dat
+$   bzip2 "-d" exc.bz2
+$   sev = $severity
+$ endif
+$ if sev .eq. 1
+$ then
+$   samet exd.dat exc.
+$   sev = $status .and. 7
+$ endif
+$ if sev .eq. 1
+$ then
+$   set file/attribute=(rfm:fix,lrl:512,mrs:512,rat:none) exc.
+$   checksum/file ex.exe
+$   sum1 = checksum$checksum
+$   checksum/file exc.
+$   if checksum$checksum .nes. sum1 then sev = 2
+$ endif
+$ name = "binary data through redirected stdout (-c, -dc) round-trips"
+$ gosub check_success
+$stdout_done:
+$!
 $ write sys$output "SMOKE: ''pass' passed, ''fail' failed"
 $ delete/nolog *.*;*
 $ set default [-]
