@@ -4,3 +4,4 @@
 0003-bzip2-env-not-foreign-command-vms.patch
 0004-bzip2-text-records-vms.patch
 0005-bzip2-vax.patch
+0006-bzip2-decompress-record-files-vms.patch

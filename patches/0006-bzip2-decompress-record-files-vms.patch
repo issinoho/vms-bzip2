@@ -1,0 +1,60 @@
+Subject: bzip2.c: on OpenVMS, decompress a .bz2 file written by DCL redirection
+
+PIPE bzip2 -c file > file.bz2 makes file.bz2 a VFC file (print carriage
+control): DCL creates it, and the C RTL writes the compressed bytes into
+its records.  bzip2 opens a file to decompress or test in binary mode, and
+in binary mode the C RTL returns each VFC record's 2-byte carriage-control
+header along with the data, so the stream began 01 8D ... instead of "BZh"
+and bzip2 said "not a bzip2 file".  Read in text mode, a VAR or VFC file
+gives back exactly the bytes that were written (newlines included), so on
+VMS open a VAR or VFC file to decompress or test (-d, -t) in text mode, as
+patch 0004 already does for compressing; stream and fixed-length files,
+which is what bzip2 itself writes, stay binary.
+
+--- a/bzip2.c	2026-12-08 09:22:00.161323994 +0000
++++ b/bzip2.c	2026-12-08 09:22:00.187588263 +0000
+@@ -988,8 +988,17 @@
+    return "rb";
+ }
+ #define COMPRESS_INPUT_MODE(name) compressInputMode ( name )
++/* A compressed file written through DCL redirection (PIPE bzip2 -c x >
++   x.bz2) is a VFC file: in binary mode the C RTL returns each record's
++   2-byte carriage-control header with the data, so the stream no longer
++   starts "BZh".  Read in text mode, a VAR or VFC file gives back exactly
++   the bytes written, so open such a file to decompress or test it the same
++   way.  (Stream and fixed-length files, as bzip2 itself writes, stay
++   binary.)  */
++#define DECOMPRESS_INPUT_MODE(name) compressInputMode ( name )
+ #else
+ #define COMPRESS_INPUT_MODE(name) "rb"
++#define DECOMPRESS_INPUT_MODE(name) "rb"
+ #endif
+ 
+ FILE* fopen_output_safely ( Char* name, const char* mode )
+@@ -1472,7 +1481,7 @@
+          break;
+ 
+       case SM_F2O:
+-         inStr = fopen ( inName, "rb" );
++         inStr = fopen ( inName, DECOMPRESS_INPUT_MODE ( inName ) );
+          outStr = stdout;
+          if ( inStr == NULL ) {
+             fprintf ( stderr, "%s: Can't open input file %s:%s.\n",
+@@ -1484,7 +1493,7 @@
+          break;
+ 
+       case SM_F2F:
+-         inStr = fopen ( inName, "rb" );
++         inStr = fopen ( inName, DECOMPRESS_INPUT_MODE ( inName ) );
+          outStr = fopen_output_safely ( outName, "wb" );
+          if ( outStr == NULL) {
+             fprintf ( stderr, "%s: Can't create output file %s: %s.\n",
+@@ -1614,7 +1623,7 @@
+          break;
+ 
+       case SM_F2O: case SM_F2F:
+-         inStr = fopen ( inName, "rb" );
++         inStr = fopen ( inName, DECOMPRESS_INPUT_MODE ( inName ) );
+          if ( inStr == NULL ) {
+             fprintf ( stderr, "%s: Can't open input file %s:%s.\n",
+                       progName, inName, strerror(errno) );
