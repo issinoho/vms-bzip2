@@ -47,6 +47,19 @@ can be unpacked anywhere.  Decompressing gives a Stream_LF file with the
 same lines.  Any other file (stream, fixed-length records: executables,
 kits, binary data) is compressed byte for byte.
 
+Redirected output
+-----------------
+DCL redirection makes a VFC record file.  Text bzip2 writes there
+(bzip2 -dc of a text file) is one record per line, and compressed data
+written there can be decompressed and tested with bzip2 itself:
+
+    $ PIPE bzip2 -c file.txt > file.txt.bz2
+    $ PIPE bzip2 -dc file.txt.bz2 > copy.txt
+
+A .bz2 file written through redirection holds the compressed bytes in
+records; to copy one to another system, make it with "bzip2 -k" instead,
+which writes a Stream_LF file of the bytes alone.
+
 Using the library
 -----------------
 Compile with /INCLUDE=BZIP2$ROOT:[INCLUDE] and link with
